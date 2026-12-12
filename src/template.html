@@ -1,0 +1,62 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="theme-color" content="#060e1b">
+<title>极光圣诞树 · Merry Christmas</title>
+<style>
+{{FONT_LICENSE}}
+{{FONT_CSS}}
+
+{{STYLE_CSS}}</style>
+</head>
+<body>
+<main class="night" id="night" aria-label="极光圣诞贺卡">
+  <canvas id="scene" aria-hidden="true"></canvas>
+  <button id="open-studio" class="glass studio-trigger" type="button" hidden><span class="glyph" aria-hidden="true">✧</span>定制祝福</button>
+  <div class="greeting">
+    <div class="message" id="message">
+      <p class="recipient" id="recipient" hidden></p>
+      <h1 lang="en"><span class="title-ink">Merry Christmas</span></h1>
+      <p class="wish" id="wish"></p>
+    </div>
+    <div class="controls" aria-label="动画控制">
+      <button id="replay" class="glass" type="button"><span class="glyph" aria-hidden="true">↻</span>重播</button>
+      <button id="firework" class="glass" type="button"><span class="glyph" aria-hidden="true">✦</span>放烟花</button>
+      <button id="gallery" class="glass" type="button" hidden><span class="glyph" aria-hidden="true">❖</span>看照片</button>
+    </div>
+  </div>
+  <div class="viewer" id="viewer" hidden>
+    <button id="viewer-close" class="glass" type="button" aria-label="关闭照片">×</button>
+    <button id="viewer-prev" class="glass" type="button" aria-label="上一张">‹</button>
+    <button id="viewer-next" class="glass" type="button" aria-label="下一张">›</button>
+  </div>
+</main>
+<dialog id="studio" aria-labelledby="studio-title">
+  <form class="settings" id="studio-form" method="dialog">
+    <div class="dialog-head">
+      <h2 id="studio-title">定制祝福</h2>
+      <button type="button" id="close-studio" class="close" aria-label="关闭">×</button>
+    </div>
+    <label for="name-field">送给谁</label>
+    <input id="name-field" maxlength="22" placeholder="收件人的名字" autocomplete="off">
+    <label for="wish-field">祝福语</label>
+    <textarea id="wish-field" maxlength="88" rows="3"></textarea>
+    <label for="photo-input">照片（最多 12 张，会挂在树上，点相框可放大）</label>
+    <input id="photo-input" type="file" accept="image/*" multiple>
+    <ul id="photo-list" class="photo-list"></ul>
+    <div class="actions">
+      <button type="submit" class="glass primary">预览贺卡</button>
+      <button type="button" id="download" class="glass">下载 HTML</button>
+      <button type="button" id="copy" class="glass" hidden>复制贺卡链接</button>
+    </div>
+    <p id="feedback" class="feedback" role="status"></p>
+    <input id="link-field" type="url" aria-label="专属贺卡链接" readonly hidden>
+  </form>
+</dialog>
+<script id="card-settings" type="application/json">{"name":"","wish":"愿这个冬夜，有一点光为你而亮。","photos":[],"studio":true}</script>
+<script>
+{{APP_JS}}</script>
+</body>
+</html>
