@@ -213,9 +213,24 @@ h2{margin:0;font-size:20px;font-weight:600;letter-spacing:.06em}
 (() => {
   'use strict';
 
+  const entrances = {
+    comet: {
+      cue: { spiral: .78, burst: 3.36, gather: 4.47, outline: 5.27, light: 5.8,
+        buildFrom: 5.27 + .15, buildTo: 7.85 - .12, crown: 7.85, fireworks: 7.5,
+        snow: 8.13, greeting: 8.83, viewAt: 7.85 + 1.3, skipTo: 7.85 + 1.4, still: 12.8 },
+      render: drawCometEntrance, camera: cometCamera, dim: cometDim, launch: launchAuroraFireworks,
+    },
+    blossom: {
+      cue: { wind: 1.55, ring: 3.12, unfold: 3.24, layerGap: .36, ribbon: 6.24,
+        crown: 7.58, lit: 8.55, snow: 8.64, greeting: 9.02, fireworks: 13.4,
+        viewAt: 9.02, skipTo: 11.6, still: 13.0 },
+      render: drawBlossomEntrance, camera: null, dim: blossomDim, launch: launchPinkFirework,
+    },
+  };
+
   const themes = {
     aurora: {
-      id: 'aurora', name: '极光蓝', drawing: 'dots', background: 'aurora', snowCaps: false,
+      id: 'aurora', name: '极光蓝', entrance: entrances.comet, drawing: 'dots', background: 'aurora', snowCaps: false,
       tree: ['#a2c9e9', '#d5edff', '#f5fcff', '#fff4d1', '#93d9d7'], tip: '#fff1cb',
       sky: ['#060f1b', '#111d32', '#122335', '#050e19'],
       ribbon: { turns: 5.76, radius: 1.13, width: 1.13, glow: 4.9,
@@ -225,7 +240,7 @@ h2{margin:0;font-size:20px;font-weight:600;letter-spacing:.06em}
       star: ['#fdffff','#d0eeffe1','#a9d6f000'], titleGlow: ['#a4e3fb80','#ffe3a8b8','#ffcf8a52'],
     },
     pink: {
-      id: 'pink', name: '樱粉', drawing: 'feather', background: 'plain', snowCaps: true,
+      id: 'pink', name: '樱粉', entrance: entrances.blossom, drawing: 'feather', background: 'plain', snowCaps: true,
       tree: ['#963257', '#cd557d', '#ef83a4', '#ffbad0'], tip: '#ffe3e9', snow: '#fff1f2',
       sky: ['#170e23', '#4c2743'], snowfield: ['#f9e6ed','#b488a3','#40314a','#1c1527'],
       gifts: [['#bd4568','#8c344e','#f592a9'], ['#e1a270','#a96b54','#ffcc9a'], ['#a86e9a','#77496d','#d09cc1']],
@@ -244,6 +259,7 @@ h2{margin:0;font-size:20px;font-weight:600;letter-spacing:.06em}
   const isLinkedCard = params.get('card') === '1';
   const requestedTheme = (defaults.studio && params.get('theme')) || defaults.theme;
   let theme = Object.hasOwn(themes, requestedTheme) ? themes[requestedTheme] : themes.aurora;
+  let cue = theme.entrance.cue;
   const card = {
     theme: theme.id,
     name: (isLinkedCard ? params.get('to') || '' : defaults.name).slice(0, 22),
@@ -362,11 +378,12 @@ h2{margin:0;font-size:20px;font-weight:600;letter-spacing:.06em}
     select.value = theme.id;
     select.addEventListener('change', () => {
       theme = themes[select.value];
+      cue = theme.entrance.cue;
       applyTheme();
       applyFields();
       dialog.close();
       resize();
-      queuePaint();
+      replay();
     });
     const hosted = location.protocol === 'https:' || location.protocol === 'http:';
     get('open-studio').hidden = false;
@@ -494,8 +511,6 @@ h2{margin:0;font-size:20px;font-weight:600;letter-spacing:.06em}
   const bokehSprites = ['255,214,150', '140,232,210', '168,212,255']
     .map(c => sprite([[0,`rgba(${c},.42)`],[.74,`rgba(${c},.5)`],[.88,`rgba(${c},.82)`],[1,`rgba(${c},0)`]]));
   const fireworkColors = [[255, 209, 127], [146, 211, 255], [134, 243, 211], [205, 182, 255], [235, 244, 255]];
-  const cue = { spiral: .78, burst: 3.36, gather: 4.47, outline: 5.27, light: 5.8, crown: 7.85, fireworks: 7.5, snow: 8.13, greeting: 8.83 };
-  const build = { from: cue.outline + .15, to: cue.crown - .12 };
   const rand = generator(462581);
   const tree = Array.from({ length: 15700 }, (_, i) => {
     const tier = Math.floor(rand() * 27);
@@ -543,9 +558,11 @@ h2{margin:0;font-size:20px;font-weight:600;letter-spacing:.06em}
   let snowCrests;
   // A translucent wash behind each fan gives the fine strokes a shared shadow.
   // Project all its control points in tree space so the whole brush turns with the orbit.
-  function drawFeatherFans(rotation, grow, solid) {
+  function drawFeatherFans(rotation, grow, solid, blossom) {
     ctx.save();
     for (let layer = 0; layer < featherLayers; layer++) {
+      const bloom = blossom?.layers[layer];
+      if (bloom && !bloom.open) continue;
       const base = layer / featherLayers;
       const count = 16 - layer;
       const step = TAU / count;
@@ -558,7 +575,7 @@ h2{margin:0;font-size:20px;font-weight:600;letter-spacing:.06em}
       fans.sort((a,b) => a.facing - b.facing);
       for (const { angle, phase, facing } of fans) {
         const top = Math.min(.995, base + (1.26 + .12 * Math.sin(phase)) / featherLayers);
-        const shown = smooth(0, .34, grow - top);
+        const shown = bloom ? bloom.open : smooth(0, .34, grow - top);
         if (!shown) continue;
         function point(t, side, raised = 0) {
           const height = clamp(top - (top - base) * t - .016 * Math.sin(phase) * t + raised, 0, .995);
@@ -573,7 +590,7 @@ h2{margin:0;font-size:20px;font-weight:600;letter-spacing:.06em}
         wash.addColorStop(0, theme.tree[0]);
         wash.addColorStop(.52, theme.tree[facing > -.2 ? 2 : 1]);
         wash.addColorStop(1, theme.tree[1]);
-        ctx.globalAlpha = shown * solid * .88;
+        ctx.globalAlpha = Math.min(1, shown) * solid * .88;
         ctx.fillStyle = wash;
         ctx.beginPath();
         ctx.moveTo(...root);
@@ -584,11 +601,11 @@ h2{margin:0;font-size:20px;font-weight:600;letter-spacing:.06em}
         ctx.lineTo(...point(.87,.34));
         ctx.quadraticCurveTo(...point(.44,.55), ...root);
         ctx.fill();
-        if (!theme.snowCaps) continue;
+        if (!theme.snowCaps || (bloom && !bloom.snow)) continue;
         // Snow collects on the upward-facing shoulder. Keep a few foreground drifts
         // above the brushwork so that the load of snow reads even on a small screen.
         if (facing < -.1) continue;
-        const cap = new Path2D();
+        let cap = new Path2D();
         cap.moveTo(...point(.42,-.35,.019));
         cap.bezierCurveTo(...point(.46,-.50,.036), ...point(.68,-.56,.047), ...point(.78,-.40,.034));
         cap.quadraticCurveTo(...point(.82,-.25,.030), ...point(.85,-.16,.021));
@@ -597,21 +614,27 @@ h2{margin:0;font-size:20px;font-weight:600;letter-spacing:.06em}
         cap.quadraticCurveTo(...point(.59,-.08,.011), ...point(.56,-.18,.016));
         cap.quadraticCurveTo(...point(.50,-.29,.019), ...point(.42,-.35,.019));
         cap.closePath();
+        if (bloom && bloom.snow < 1) {
+          const falling = new Path2D();
+          falling.addPath(cap, new DOMMatrix().translate(0, -9 * unit * (1 - bloom.snow)));
+          cap = falling;
+        }
         ctx.fillStyle = theme.snow;
-        ctx.globalAlpha = solid * shown * .85;
+        ctx.globalAlpha = Math.min(1, solid * shown) * .85 * (bloom ? bloom.snow : 1);
         ctx.fill(cap);
-        if (facing > .12 && shown > .85) snowCrests.addPath(cap);
+        if (facing > .12 && shown > .85) snowCrests[layer].addPath(cap);
       }
     }
     ctx.restore();
   }
-  function strokeFeathers() {
+  function strokeFeathers(blossom) {
     const inks = [...theme.tree, theme.tip, theme.snow];
     ctx.lineCap = 'round';
     featherPaths.forEach((path, index) => {
       const ink = (index % inksPerLayer) >> 1;
+      const layer = blossom?.layers[Math.floor(index / inksPerLayer)];
       ctx.strokeStyle = inks[ink];
-      ctx.globalAlpha = (index & 1 ? .91 : .56) * (ink === 5 ? .94 : 1);
+      ctx.globalAlpha = (index & 1 ? .91 : .56) * (ink === 5 ? .94 * (layer ? layer.snow : 1) : 1);
       ctx.lineWidth = (ink < 2 ? 2.15 : ink === 5 ? 1.48 : 1.75) * unit;
       ctx.stroke(path);
     });
@@ -791,8 +814,8 @@ h2{margin:0;font-size:20px;font-weight:600;letter-spacing:.06em}
     }
   }
 
-  function drawGoldStar(y, alpha) {
-    const radius = 16 * unit;
+  function drawGoldStar(y, alpha, scale = 1) {
+    const radius = 16 * unit * scale;
     ctx.save();
     ctx.translate(middle, y);
     ctx.globalAlpha = alpha;
@@ -1427,7 +1450,7 @@ h2{margin:0;font-size:20px;font-weight:600;letter-spacing:.06em}
     return project(height, radius + Math.sin(height * TAU * 2) * .035, angle - height * TAU * turns, projected);
   }
 
-  function drawRibbon(angle, reveal, opacity = 1, side = 'both') {
+  function drawRibbon(angle, reveal, opacity = 1, side = 'both', descending = false) {
     const steps = Math.floor(reveal * 390);
     if (!steps) return;
     ctx.save();
@@ -1437,7 +1460,7 @@ h2{margin:0;font-size:20px;font-weight:600;letter-spacing:.06em}
       ctx.beginPath();
       let pen = false;
       for (let i = 0; i <= steps; i++) {
-        const z = i / 390;
+        const z = descending ? 1 - i / 390 : i / 390;
         const point = ribbonPoint(z, angle);
         if ((point.z >= 0) !== front) {
           pen = false;
@@ -1458,40 +1481,46 @@ h2{margin:0;font-size:20px;font-weight:600;letter-spacing:.06em}
     ctx.restore();
   }
 
-  function drawRibbonHead(angle, rise, elapsed) {
+  function drawRibbonHead(angle, rise, elapsed, descending) {
     if (rise <= 0 || rise >= 1) return;
-    const head = ribbonPoint(rise, angle);
+    const head = ribbonPoint(descending ? 1 - rise : rise, angle);
     const hx = head.x;
     const hy = head.y;
     ctx.save();
     ctx.globalCompositeOperation = 'screen';
-    ctx.fillStyle = '#fff6dc';
+    ctx.fillStyle = descending ? '#ffd389' : '#fff6dc';
     for (let i = 0; i < 150; i++) {
       const spark = tailSparks[i];
       const lag = spark.shift ** 1.6 * .16;
       const z = rise - lag;
       if (z <= 0) continue;
-      const p = ribbonPoint(z, angle);
+      const p = ribbonPoint(descending ? 1 - z : z, angle);
       const drift = lag / .16;
-      const size = spark.size * unit * (1.25 - drift * .7);
+      const size = spark.size * unit * (1.25 - drift * .7) * (descending ? 1.42 : 1);
       ctx.globalAlpha = (1 - drift) ** 1.5 * (.5 + spark.drop * .5);
       ctx.fillRect(p.x + spark.side * drift * treeWidth * .22, p.y + spark.drop * drift * treeHeight * .11, size, size);
     }
     ctx.restore();
-    lensFlash(hx, hy, unit * (11 + 3 * Math.sin(elapsed * 31)), .95);
+    if (descending) {
+      halo(hx, hy, 33 * unit, .94, true);
+      ctx.fillStyle = theme.star[0];
+      ctx.beginPath();
+      ctx.arc(hx, hy, 3.1 * unit, 0, TAU);
+      ctx.fill();
+    } else lensFlash(hx, hy, unit * (11 + 3 * Math.sin(elapsed * 31)), .95);
   }
 
-  function drawTree(elapsed) {
-    const rise = clamp((elapsed - build.from) / (build.to - build.from), 0, 1);
+  function drawTree(elapsed, blossom = null) {
+    const rise = blossom ? blossom.ribbon : clamp((elapsed - cue.buildFrom) / (cue.buildTo - cue.buildFrom), 0, 1);
     const settled = rise === 1;
     const grow = rise * 1.34;
-    const landed = grow - .34;
+    const landed = blossom ? blossom.layers[0].open : grow - .34;
     const reveal = clamp(landed, 0, 1);
     const age = elapsed - cue.crown;
     const warmth = smooth(cue.crown, cue.crown + 1.1, elapsed);
     const dimmer = .66 + .34 * warmth;
     const wave = age >= 0 && age < 1.3;
-    const angle = -elapsed * .24 + .58 + orbit.yaw + 3.2 * (1 - smooth(cue.outline, cue.crown + .8, elapsed)) ** 2;
+    const angle = -elapsed * .24 + .58 + orbit.yaw + (blossom ? 0 : 3.2 * (1 - smooth(cue.outline, cue.crown + .8, elapsed)) ** 2);
     const burst = viewer.burst;
     const solid = 1 - smooth(0, .45, burst);
     const span = Math.hypot(w, h) * .5;
@@ -1499,19 +1528,11 @@ h2{margin:0;font-size:20px;font-weight:600;letter-spacing:.06em}
     const swirl = burst * .6 - viewer.pos * .35;
     stage.angle = angle;
     stage.landed = landed;
+    stage.layers = blossom?.layers;
     const feather = theme.drawing === 'feather';
     if (theme.background === 'aurora') {
       drawReflection(reveal, elapsed, warmth, solid);
       drawShockwave(age);
-    } else if (age > 0 && age < 1.3) {
-      ctx.save();
-      ctx.globalAlpha = (1 - age / 1.3) ** 2 * .48 * solid;
-      ctx.strokeStyle = theme.star[0];
-      ctx.lineWidth = 3 * unit;
-      ctx.beginPath();
-      ctx.ellipse(middle, ground + 6 * unit, (20 + age * 245) * unit, (3 + age * 23) * unit, 0, 0, TAU);
-      ctx.stroke();
-      ctx.restore();
     }
     if (solid > 0 && !feather) {
       for (let i = 0; i < 8; i++) {
@@ -1534,10 +1555,10 @@ h2{margin:0;font-size:20px;font-weight:600;letter-spacing:.06em}
 
     if (feather) {
       featherPaths.length = 0;
-      snowCrests = new Path2D();
+      snowCrests = Array.from({ length: featherLayers }, () => new Path2D());
       if (solid > 0) {
-        drawRibbon(angle, rise, solid, 'back');
-        drawFeatherFans(angle, grow, solid);
+        drawRibbon(angle, rise, solid, 'back', !!blossom);
+        drawFeatherFans(angle, grow, solid, blossom);
       }
     }
     const budget = feather ? (compact ? 4000 : featherPoses.length) : (compact ? 10800 : tree.length);
@@ -1545,9 +1566,10 @@ h2{margin:0;font-size:20px;font-weight:600;letter-spacing:.06em}
     for (let i = 0; i < count; i++) {
       const p = tree[i];
       const pose = feather ? featherPoses[i] : p;
+      if (blossom && i >= 5 && i % 43 !== 0 && elapsed < blossom.layers[pose.layer].start - .13) continue;
       let fly = 1;
       let ease = 1;
-      if (!settled) {
+      if (!blossom && !settled) {
         fly = (grow - pose.height) / .34;
         if (fly <= 0) continue;
         if (fly < 1) ease = backOut(fly);
@@ -1555,13 +1577,20 @@ h2{margin:0;font-size:20px;font-weight:600;letter-spacing:.06em}
       }
       const edge = feather ? 1 : 1 + Math.sin(p.angle * 6 + p.height * 27) * .067;
       const restingRadius = feather ? pose.radius : p.radius * edge * (1 - p.tier * .25);
-      const radius = restingRadius * (.07 + .93 * ease);
+      const radius = blossom ? restingRadius * (.12 + .88 * blossom.layers[pose.layer].open) : restingRadius * (.07 + .93 * ease);
       const height = Math.min(pose.height * (.6 + .4 * ease), .999);
       const azimuth = pose.angle + angle + (1 - ease) * 2.8;
       const point = project(height, radius, azimuth, projected);
       let x = point.x;
       let y = point.y;
       const z = point.z;
+      let ink = 1;
+      if (blossom && elapsed < cue.ribbon) {
+        ink = approachBranch(i, p, pose, elapsed, point, blossom);
+        if (!ink) continue;
+        x = point.x;
+        y = point.y;
+      }
       const variation = .64 + .36 * Math.sin(elapsed * (1.5 + p.size) + p.twinkle);
       const hot = 1 - fly;
       let light = ((p.size > .94 ? .43 : .25) + .53 * variation * (.79 + z * .26)) * dimmer * Math.min(1, fly * 5) + hot * .3;
@@ -1586,7 +1615,7 @@ h2{margin:0;font-size:20px;font-weight:600;letter-spacing:.06em}
         const lit = light + .18 * z > .58;
         const bucket = pose.layer * inksPerLayer + shade * 2 + Number(lit);
         const path = featherPaths[bucket] ||= new Path2D();
-        const len = pose.length * unit * (.35 + .65 * ease) * (1 - burst) * (1 + (wave ? Math.max(0, light - .7) : 0));
+        const len = pose.length * unit * ink * (.35 + .65 * ease) * (1 - burst) * (1 + (wave ? Math.max(0, light - .7) : 0));
         const dx = (Math.cos(azimuth) * .81 + Math.sin(azimuth) * pose.sweep) * len;
         const dy = len * (.64 + .28 * Math.sin(azimuth));
         path.moveTo(x - dx * .5, y - dy * .5);
@@ -1599,11 +1628,14 @@ h2{margin:0;font-size:20px;font-weight:600;letter-spacing:.06em}
     }
     ctx.globalAlpha = 1;
     if (feather) {
-      strokeFeathers();
+      if (blossom) fillAirbornePetals(blossom);
+      strokeFeathers(blossom);
       if (theme.snowCaps && solid > 0) {
-        ctx.globalAlpha = .72 * solid;
         ctx.fillStyle = theme.snow;
-        ctx.fill(snowCrests);
+        snowCrests.forEach((path, layer) => {
+          ctx.globalAlpha = .72 * solid * (blossom ? blossom.layers[layer].snow : 1);
+          ctx.fill(path);
+        });
         ctx.globalAlpha = 1;
       }
     }
@@ -1626,11 +1658,11 @@ h2{margin:0;font-size:20px;font-weight:600;letter-spacing:.06em}
       ctx.stroke();
     }
     ctx.globalAlpha = 1;
-    drawRibbon(angle, rise, (.84 + .16 * rise) * solid, feather ? 'front' : 'both');
-    drawRibbonHead(angle, rise, elapsed);
+    drawRibbon(angle, rise, (.84 + .16 * rise) * solid, feather ? 'front' : 'both', !!blossom);
+    drawRibbonHead(angle, rise, elapsed, !!blossom);
 
     for (const o of ornaments) {
-      const pop = clamp((landed - o.height) / .09, 0, 1);
+      const pop = blossom ? blossom.layers[Math.floor(o.height * featherLayers)].snow : clamp((landed - o.height) / .09, 0, 1);
       if (!pop) continue;
       const p = project(o.height, .87, o.angle + angle, projected);
       if (p.z < -.065) continue;
@@ -1670,7 +1702,13 @@ h2{margin:0;font-size:20px;font-weight:600;letter-spacing:.06em}
       ctx.restore();
     }
 
-    if (age >= 0) {
+    if (age >= 0 && blossom) {
+      const star = smooth(cue.crown, cue.lit, elapsed);
+      const y = ground - treeHeight - 8 * unit;
+      halo(middle, y, (22 + 29 * star) * unit, .8 * star * solid, true);
+      drawGoldStar(y, star * solid, .22 + .78 * star);
+      drawBlossomHalo(age, solid);
+    } else if (age >= 0) {
       const star = smooth(0, .14, age);
       const power = star * (.84 + .14 * Math.sin(elapsed * 2.1) ** 2) * solid;
       const flash = age < 2 ? Math.exp(-age * 3.6) : 0;
@@ -1693,7 +1731,7 @@ h2{margin:0;font-size:20px;font-weight:600;letter-spacing:.06em}
       const frame = frames[i];
       frame.vis = 0;
       if (!frame.small) continue;
-      const pop = clamp((stage.landed - frame.height) / .09, 0, 1);
+      const pop = stage.layers ? stage.layers[Math.floor(frame.height * featherLayers)].snow : clamp((stage.landed - frame.height) / .09, 0, 1);
       if (!pop) continue;
       const p = project(frame.height, 1.06, frame.angle + stage.angle, projected);
       let x = p.x;
@@ -1767,7 +1805,7 @@ h2{margin:0;font-size:20px;font-weight:600;letter-spacing:.06em}
   }
 
   function canView() {
-    return frames.length > 0 && (reduced || (performance.now() - start) / 1000 > cue.crown + 1.3);
+    return frames.length > 0 && (reduced || (performance.now() - start) / 1000 > cue.viewAt);
   }
 
   function dragUnit() {
@@ -1807,9 +1845,9 @@ h2{margin:0;font-size:20px;font-weight:600;letter-spacing:.06em}
     queuePaint();
   }
 
-  function addFirework(x, y, time, colorIndex, launch = 0) {
+  function addFirework(x, y, time, colorIndex, launch = 0, palette = fireworkColors) {
     if (fireworks.length >= 5) fireworks.shift();
-    const color = fireworkColors[colorIndex % fireworkColors.length];
+    const color = palette[colorIndex % palette.length];
     const size = Math.min(h * .182, w * .235) * (.79 + Math.random() * .27);
     const sparks = Array.from({ length: Math.round((compact ? 185 : 345) * quality) }, (_, i) => {
       const angle = i * 2.3999632297 + Math.random() * .085;
@@ -1909,6 +1947,227 @@ h2{margin:0;font-size:20px;font-weight:600;letter-spacing:.06em}
     }
   }
 
+  // Resting strokes and travelling petals share a tree index, seed and final projection.
+  const blossomState = {
+    layers: Array.from({ length: featherLayers }, () => ({ start: 0, open: 0, snow: 0 })),
+    ribbon: 0, wind: 0, paths: [],
+  };
+  const petalColors = ['#e88ca9', '#f8abc0', '#ffd4dc', '#fff0eb'];
+  const pinkFireworks = [[255, 178, 202], [255, 217, 151], [255, 203, 211], [248, 195, 129]];
+
+  function blossomDim(time) {
+    return .20 * smooth(cue.wind, cue.ring, time) * (1 - smooth(cue.unfold, cue.ribbon, time));
+  }
+
+  function launchPinkFirework(time) {
+    const side = burstCount % 2 ? .24 : .76;
+    addFirework(w * side, h * (.24 + .045 * (burstCount % 3)), time, burstCount++, .48, pinkFireworks);
+    nextBurst = time + 3.34;
+  }
+
+  // A curved petal with a pale fold. Its narrow axis turns edge-on during the fall.
+  function paintPetal(x, y, length, tilt, flip, tint, alpha) {
+    if (alpha < .008 || length < .18) return;
+    ctx.save();
+    ctx.translate(x, y);
+    ctx.rotate(tilt);
+    ctx.scale(length, length * (.14 + .86 * Math.abs(flip)));
+    ctx.globalAlpha = Math.min(1, alpha);
+    ctx.fillStyle = petalColors[tint];
+    ctx.beginPath();
+    ctx.moveTo(-.99, .06);
+    ctx.bezierCurveTo(-.65, -.51, .20, -.70, .76, -.40);
+    ctx.quadraticCurveTo(1.09, -.16, .64, .04);
+    ctx.quadraticCurveTo(.96, .35, .40, .48);
+    ctx.quadraticCurveTo(-.40, .55, -.99, .06);
+    ctx.fill();
+    ctx.fillStyle = '#fff0ed';
+    ctx.globalAlpha *= .47;
+    ctx.beginPath();
+    ctx.moveTo(-.88, .06);
+    ctx.quadraticCurveTo(.03, -.24, .67, -.35);
+    ctx.quadraticCurveTo(.22, -.07, -.88, .06);
+    ctx.fill();
+    ctx.restore();
+  }
+
+  function approachBranch(index, p, pose, time, point, state) {
+    const layer = state.layers[pose.layer];
+    const delay = p.radius * .14;
+    const travel = smooth(layer.start + delay, layer.start + delay + .64, time);
+    if (travel === 1) return 1;
+    const lead = index < 5 || index % 43 === 0;
+    // Fine petals join the same current shortly before their own layer is due.
+    const birth = lead ? (index < 5 ? index * .095 - .26 : .45 + 1.78 * (p.angle / TAU))
+      : layer.start - .13 + delay;
+    const visible = smooth(birth, birth + (lead ? .29 : .35), time);
+    if (!visible) return 0;
+    const seed = p.twinkle / TAU;
+    const age = time - birth;
+    const wind = smooth(0, 1, state.wind * (1.24 - .24 * p.radius) - .21 * seed * (1 - state.wind));
+    const fallX = w * (.07 + .79 * seed) + age * treeWidth * .14 + 20 * unit * Math.sin(age * 2.4 + p.angle);
+    const fallY = -12 * unit + age * h * (.17 + .18 * p.tier);
+    const turn = p.angle + (time - cue.wind) * 1.62;
+    const radius = .86 + .28 * p.tier + .08 * Math.sin(p.twinkle + time);
+    const ringX = middle + Math.min(w * .408, treeWidth * 1.62) * radius * Math.cos(turn);
+    const ringY = ground - treeHeight * .50 + treeHeight * (.248 * Math.sin(turn) - .14 * Math.cos(turn))
+      + (p.radius - .70) * treeHeight * .13;
+    // Bow the first sweep towards the upper left; the endpoints join the ring tangentially.
+    const bend = Math.sin(wind * Math.PI);
+    const airX = fallX + (ringX - fallX) * wind - bend * treeWidth * .53;
+    const airY = fallY + (ringY - fallY) * wind - bend * treeHeight * .12;
+    const curl = Math.sin(travel * Math.PI);
+    point.x = airX + (point.x - airX) * travel + curl * treeWidth * .19 * Math.cos(turn + .7);
+    point.y = airY + (point.y - airY) * travel - curl * treeHeight * .12;
+    const ink = smooth(.52, 1, travel);
+    const opacity = visible * (1 - ink);
+    const flip = Math.sin(time * (2.2 + p.radius) + p.twinkle);
+    const tilt = p.twinkle + time * .9 + .58 * Math.sin(time * 1.5 + p.angle);
+    const length = (lead ? 5.1 + 6.4 * p.tier : 1.1 + 2.5 * p.tier) * unit * (1 - ink * .75);
+    const tint = index % petalColors.length;
+    if (lead) {
+      paintPetal(point.x, point.y, length, tilt, flip, tint, opacity);
+    } else if (opacity > .015) {
+      const band = Math.min(4, Math.floor(opacity * 5));
+      const bucket = tint * 5 + band;
+      const path = state.paths[bucket] ||= new Path2D();
+      const rx = length * (.36 + .64 * visible);
+      const ry = rx * (.11 + .38 * Math.abs(flip));
+      path.moveTo(point.x + rx * Math.cos(tilt), point.y + rx * Math.sin(tilt));
+      path.ellipse(point.x, point.y, rx, ry, tilt, 0, TAU);
+    }
+    return ink;
+  }
+
+  function fillAirbornePetals(state) {
+    ctx.save();
+    state.paths.forEach((path, bucket) => {
+      ctx.globalAlpha = .07 + .18 * (bucket % 5);
+      ctx.fillStyle = petalColors[Math.floor(bucket / 5)];
+      ctx.fill(path);
+    });
+    ctx.restore();
+  }
+
+  function drawBlossomHalo(age, solid) {
+    const amount = smooth(0, 1.82, age);
+    if (amount <= 0 || amount >= 1) return;
+    const y = ground - treeHeight * .55;
+    const r = treeHeight * (.08 + .66 * amount);
+    const alpha = .36 * Math.sin(amount * Math.PI) * solid;
+    ctx.save();
+    ctx.globalAlpha = alpha;
+    const glow = ctx.createRadialGradient(middle, y, 0, middle, y, r);
+    glow.addColorStop(0, '#f4a4bd08');
+    glow.addColorStop(.78, '#f6a9be14');
+    glow.addColorStop(.95, '#ffc6cf77');
+    glow.addColorStop(1, '#ffcbd300');
+    ctx.fillStyle = glow;
+    ctx.fillRect(middle - r, y - r, r * 2, r * 2);
+    ctx.restore();
+  }
+
+  function drawPetalAccents(time, state) {
+    const solid = 1 - viewer.burst;
+    if (solid <= 0) return;
+    for (let layer = 0; layer < featherLayers; layer++) {
+      const age = time - state.layers[layer].start - .59;
+      if (age <= 0 || age >= .82) continue;
+      for (let i = 0; i < 13; i++) {
+        const p = tree[layer * 37 + i];
+        const a = i * TAU / 13 + layer * .45;
+        const height = (layer + .23) / featherLayers;
+        const at = project(height, (.36 + age * .98), a + stage.angle, projected);
+        const y = at.y + treeHeight * (.12 * age * age - .067 * Math.sin(age * Math.PI / .82));
+        paintPetal(at.x, y, unit * (2.1 + p.size), a + age, Math.sin(a + age * 4),
+          i % 4, solid * Math.sin(age / .82 * Math.PI) * .84);
+      }
+    }
+    const age = time - cue.crown;
+    if (age > 0 && age < 2.9) {
+      for (let i = 0; i < 78; i++) {
+        const p = tree[i * 11];
+        const t = (age - p.tier * .48) / 2.38;
+        if (t <= 0 || t >= 1) continue;
+        const at = project(p.height, .88, p.angle + stage.angle, projected);
+        const spread = 1 - (1 - t) ** 2;
+        const x = at.x + treeWidth * (Math.cos(p.angle) * (1 + .5 * p.radius) * spread + .42 * t);
+        const y = at.y - treeHeight * .17 * Math.sin(t * Math.PI) + treeHeight * .27 * t * t;
+        paintPetal(x, y, (3.4 + 4.2 * p.radius) * unit, p.angle + t * 2.5,
+          Math.cos(t * 6 + p.twinkle), i % 4, solid * smooth(0, .14, t) * (1 - smooth(.56, 1, t)));
+      }
+    }
+    const drift = smooth(cue.snow, cue.snow + 2.8, time);
+    if (!drift) return;
+    for (let i = 0; i < 18; i++) {
+      const p = tree[31 * i];
+      const x = ((p.tier * w + time * 9 + Math.sin(time * .66 + p.angle) * 33) % (w + 60) + w + 60) % (w + 60) - 25;
+      const y = (p.twinkle / TAU * h + time * (16 + p.size * 10)) % (h + 44) - 22;
+      paintPetal(x, y, (2.5 + p.size * 1.9) * unit, p.angle + time * .63,
+        Math.sin(time * 1.7 + p.twinkle), i % 4, solid * drift * .68);
+    }
+  }
+
+  function drawBlossomEntrance(time) {
+    const state = blossomState;
+    state.wind = smooth(cue.wind, cue.ring, time);
+    state.ribbon = smooth(cue.ribbon, cue.crown, time);
+    state.paths.length = 0;
+    state.layers.forEach((layer, i) => {
+      layer.start = cue.unfold + (featherLayers - 1 - i) * cue.layerGap;
+      const unfolding = smooth(layer.start + .17, layer.start + .79, time);
+      layer.open = unfolding ? backOut(unfolding) : 0;
+      layer.snow = smooth(layer.start + .65, layer.start + 1.03, time);
+    });
+    drawTree(time, state);
+    drawPetalAccents(time, state);
+  }
+
+
+  function cometCamera(sceneTime, age) {
+    const punch = age >= 0 && age < 2.5 ? Math.exp(-age * 3.4) : 0;
+    const zoom = 1 + .03 * smooth(cue.outline, cue.crown, sceneTime) * (1 - smooth(cue.crown, cue.crown + 2.2, sceneTime)) + .04 * punch;
+    if (zoom > 1) {
+      const focus = ground - treeHeight * .5;
+      const shake = punch * unit * 3.5;
+      ctx.translate(middle + Math.sin(age * 71) * shake, focus + Math.cos(age * 57) * shake);
+      ctx.scale(zoom, zoom);
+      ctx.translate(-middle, -focus);
+    }
+  }
+
+  function cometDim(sceneTime) {
+    return .44 * smooth(cue.gather, cue.outline + .2, sceneTime) * (1 - smooth(cue.crown - .02, cue.crown + .4, sceneTime));
+  }
+
+  function launchAuroraFireworks(elapsed) {
+    if (!burstCount) {
+      addFirework(w * .228, h * .29, elapsed, 0, .44);
+      addFirework(w * .771, h * .25, elapsed, 1, .44);
+      burstCount = 2;
+      nextBurst = elapsed + 1.5;
+    } else {
+      const right = burstCount % 2 === 0;
+      addFirework(w * (right ? .771 : .228), h * (.261 + (burstCount % 3) * .043), elapsed, burstCount, .44);
+      burstCount++;
+      nextBurst = elapsed + (burstCount < 4 ? 1.22 : 1.67);
+    }
+  }
+
+  function drawCometEntrance(sceneTime, age) {
+    drawComet(sceneTime);
+    drawStardust(sceneTime);
+    if (sceneTime >= cue.outline) drawTree(sceneTime);
+    if (age >= 0 && age < 1) {
+      ctx.save();
+      ctx.globalCompositeOperation = 'screen';
+      ctx.globalAlpha = .4 * Math.exp(-age * 6.5);
+      ctx.fillStyle = '#e4f3ff';
+      ctx.fillRect(0, 0, w, h);
+      ctx.restore();
+    }
+  }
+
   function paint(now) {
     frameId = 0;
     if (!w || !h) return;
@@ -1921,7 +2180,7 @@ h2{margin:0;font-size:20px;font-weight:600;letter-spacing:.06em}
       }
     } else if (slowFrames > 0) slowFrames--;
     const elapsed = (now - start) / 1000;
-    const sceneTime = reduced ? 12.8 : elapsed;
+    const sceneTime = reduced ? cue.still : elapsed;
     const step = clamp(delta / 1000, 0, .05);
     const goal = viewer.open ? 1 : 0;
     viewer.burst = reduced ? goal : viewer.burst + (goal - viewer.burst) * (1 - Math.exp(-step * (goal ? 4.2 : 5.5)));
@@ -1951,16 +2210,8 @@ h2{margin:0;font-size:20px;font-weight:600;letter-spacing:.06em}
     }
     lean = clamp(.219 + orbit.pitch, .07, .42);
     const age = sceneTime - cue.crown;
-    const punch = age >= 0 && age < 2.5 ? Math.exp(-age * 3.4) : 0;
-    const zoom = 1 + .03 * smooth(cue.outline, cue.crown, sceneTime) * (1 - smooth(cue.crown, cue.crown + 2.2, sceneTime)) + .04 * punch;
     ctx.save();
-    if (zoom > 1) {
-      const focus = ground - treeHeight * .5;
-      const shake = punch * unit * 3.5;
-      ctx.translate(middle + Math.sin(age * 71) * shake, focus + Math.cos(age * 57) * shake);
-      ctx.scale(zoom, zoom);
-      ctx.translate(-middle, -focus);
-    }
+    if (theme.entrance.camera) theme.entrance.camera(sceneTime, age);
     ctx.drawImage(landscape, 0, 0, w, h);
     drawTwinkles(sceneTime);
     if (theme.background === 'aurora') {
@@ -1969,7 +2220,7 @@ h2{margin:0;font-size:20px;font-weight:600;letter-spacing:.06em}
       drawCabin(sceneTime);
       drawMist(sceneTime);
     }
-    const hush = .44 * smooth(cue.gather, cue.outline + .2, sceneTime) * (1 - smooth(cue.crown - .02, cue.crown + .4, sceneTime));
+    const hush = theme.entrance.dim(sceneTime);
     const veil = Math.max(hush, .58 * viewer.burst);
     if (veil > .004) {
       ctx.globalAlpha = veil;
@@ -1991,30 +2242,10 @@ h2{margin:0;font-size:20px;font-weight:600;letter-spacing:.06em}
     }
     drawMeteor(elapsed);
     if (!reduced && !viewer.open && elapsed >= nextBurst) {
-      if (!burstCount) {
-        addFirework(w * .228, h * .29, elapsed, 0, .44);
-        addFirework(w * .771, h * .25, elapsed, 1, .44);
-        burstCount = 2;
-        nextBurst = elapsed + 1.5;
-      } else {
-        const right = burstCount % 2 === 0;
-        addFirework(w * (right ? .771 : .228), h * (.261 + (burstCount % 3) * .043), elapsed, burstCount, .44);
-        burstCount++;
-        nextBurst = elapsed + (burstCount < 4 ? 1.22 : 1.67);
-      }
+      theme.entrance.launch(elapsed);
     }
     drawFireworks(elapsed);
-    drawComet(sceneTime);
-    drawStardust(sceneTime);
-    if (sceneTime >= cue.outline) drawTree(sceneTime);
-    if (age >= 0 && age < 1) {
-      ctx.save();
-      ctx.globalCompositeOperation = 'screen';
-      ctx.globalAlpha = .4 * Math.exp(-age * 6.5);
-      ctx.fillStyle = '#e4f3ff';
-      ctx.fillRect(0, 0, w, h);
-      ctx.restore();
-    }
+    theme.entrance.render(sceneTime, age);
     drawSnow(sceneTime);
     drawBokeh(sceneTime);
     drawFrames(sceneTime);
@@ -2033,6 +2264,7 @@ h2{margin:0;font-size:20px;font-weight:600;letter-spacing:.06em}
     viewer.pos = viewer.goal = 0;
     orbit.yaw = orbit.pitch = orbit.spin = 0;
     stage.landed = -1;
+    stage.layers = null;
     start = performance.now();
     nextBurst = cue.fireworks;
     burstCount = 0;
@@ -2061,7 +2293,7 @@ h2{margin:0;font-size:20px;font-weight:600;letter-spacing:.06em}
   });
   get('gallery').addEventListener('click', () => {
     if (!frames.length) return;
-    if (!canView()) start = performance.now() - (cue.crown + 1.4) * 1000;
+    if (!canView()) start = performance.now() - cue.skipTo * 1000;
     openViewer(0);
   });
   get('viewer-close').addEventListener('click', closeViewer);
