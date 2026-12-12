@@ -114,15 +114,15 @@ body{margin:0;min-height:100svh;overflow:hidden}
 button{font:inherit;cursor:pointer}
 .glass{display:inline-flex;justify-content:center;align-items:center;gap:.55em;min-height:42px;border:1px solid #bfd9e22d;border-radius:999px;padding:0 15px;color:#d5e7ed;background:#0a1725b8;backdrop-filter:blur(12px);font-size:12px;letter-spacing:.075em;transition:border-color .2s,background .2s,color .2s}
 .glass:hover{color:#fff;border-color:#daf5ff70;background:#172d3bd9}
-button:focus-visible,input:focus-visible,textarea:focus-visible{outline:2px solid #9cf0db;outline-offset:3px}
+select:focus-visible,button:focus-visible,input:focus-visible,textarea:focus-visible{outline:2px solid #9cf0db;outline-offset:3px}
 .glyph{font-size:17px;line-height:1;color:#aadbd7}
 .greeting{pointer-events:none;position:absolute;inset:auto 16px max(26px,calc(env(safe-area-inset-bottom) + 13px));text-align:center;transition:opacity .45s}
 .message{min-height:0;opacity:0;transform:translateY(10px);transition:opacity .9s ease,transform .9s ease}
 .message.is-visible{opacity:1;transform:none}
 .recipient{margin:0 0 2px;color:#e4fcf0;font-size:clamp(12px,1.65vw,16px);letter-spacing:.22em;overflow-wrap:anywhere;text-shadow:0 2px 14px #001b1a,0 0 12px #5dd8b883}
-h1{margin:0;color:#f0f8fc;font:400 clamp(48px,6.2vw,100px)/1.13 GreatVibes,"Segoe Script",cursive;text-shadow:0 0 19px #a4e3fb80,0 3px 24px #001a29}
+h1{margin:0;color:#f0f8fc;font:400 clamp(48px,6.2vw,100px)/1.13 GreatVibes,"Segoe Script",cursive;text-shadow:0 0 19px var(--title-glow-0,#a4e3fb80),0 3px 24px #001a29}
 .is-visible h1{animation:title-glow 4.6s 3.3s ease-in-out infinite alternate}
-@keyframes title-glow{to{text-shadow:0 0 24px #ffe3a8b8,0 0 58px #ffcf8a52,0 3px 24px #001a29}}
+@keyframes title-glow{to{text-shadow:0 0 24px var(--title-glow-1,#ffe3a8b8),0 0 58px var(--title-glow-2,#ffcf8a52),0 3px 24px #001a29}}
 .title-ink{display:inline-block;padding:0 .22em .12em;margin:0 -.22em -.12em;clip-path:inset(-.1em 100% -.1em -.1em)}
 .is-visible .title-ink{animation:write-title 3.05s cubic-bezier(.35,.17,.55,1) both}
 @keyframes write-title{to{clip-path:inset(-.1em -.1em -.1em -.1em)}}
@@ -145,7 +145,7 @@ dialog::backdrop{background:#040b16b8;backdrop-filter:blur(7px)}
 h2{margin:0;font-size:20px;font-weight:600;letter-spacing:.06em}
 .close{width:36px;height:36px;padding:0;background:transparent;border:1px solid #456069;border-radius:50%;color:#e5f4f5;font-size:22px}
 .settings label{display:block;font-size:13px;color:#c9dbe1;margin:0 0 7px}
-.settings input,.settings textarea{display:block;width:100%;padding:10px 12px;margin:0 0 15px;border:1px solid #456069;border-radius:10px;background:#0a1822;color:#edf5f8;font:inherit;font-size:14px}
+.settings input,.settings textarea,.settings select{display:block;width:100%;padding:10px 12px;margin:0 0 15px;border:1px solid #456069;border-radius:10px;background:#0a1822;color:#edf5f8;font:inherit;font-size:14px}
 .settings textarea{resize:vertical;min-height:76px}
 .photo-list{list-style:none;margin:0 0 15px;padding:0}
 .photo-list li{display:grid;grid-template-columns:44px 1fr 34px 34px;gap:8px;align-items:center;margin-bottom:8px}
@@ -190,6 +190,8 @@ h2{margin:0;font-size:20px;font-weight:600;letter-spacing:.06em}
       <h2 id="studio-title">定制祝福</h2>
       <button type="button" id="close-studio" class="close" aria-label="关闭">×</button>
     </div>
+    <label for="theme-field">款式（选择后预览）</label>
+    <select id="theme-field"></select>
     <label for="name-field">送给谁</label>
     <input id="name-field" maxlength="22" placeholder="收件人的名字" autocomplete="off">
     <label for="wish-field">祝福语</label>
@@ -206,17 +208,44 @@ h2{margin:0;font-size:20px;font-weight:600;letter-spacing:.06em}
     <input id="link-field" type="url" aria-label="专属贺卡链接" readonly hidden>
   </form>
 </dialog>
-<script id="card-settings" type="application/json">{"name":"","wish":"愿这个冬夜，有一点光为你而亮。","photos":[],"studio":true}</script>
+<script id="card-settings" type="application/json">{"theme":"aurora","name":"","wish":"愿这个冬夜，有一点光为你而亮。","photos":[],"studio":true}</script>
 <script>
 (() => {
   'use strict';
+
+  const themes = {
+    aurora: {
+      id: 'aurora', name: '极光蓝', drawing: 'dots', background: 'aurora', snowCaps: false,
+      tree: ['#a2c9e9', '#d5edff', '#f5fcff', '#fff4d1', '#93d9d7'], tip: '#fff1cb',
+      sky: ['#060f1b', '#111d32', '#122335', '#050e19'],
+      ribbon: { turns: 5.76, radius: 1.13, width: 1.13, glow: 4.9,
+        front: '#e7f8ffdf', back: '#b9ddff81', frontGlow: '#b3dfff19', backGlow: '#abd5ff0d' },
+      bulbs: ['255,206,128', '255,238,205', '255,150,118', '142,238,205'],
+      baubles: [['#edd8a0','#a38752b6','#f9db9b'], ['#e4f7ff','#7baccaaf','#cef0ff']],
+      star: ['#fdffff','#d0eeffe1','#a9d6f000'], titleGlow: ['#a4e3fb80','#ffe3a8b8','#ffcf8a52'],
+    },
+    pink: {
+      id: 'pink', name: '樱粉', drawing: 'feather', background: 'plain', snowCaps: true,
+      tree: ['#963257', '#cd557d', '#ef83a4', '#ffbad0'], tip: '#ffe3e9', snow: '#fff1f2',
+      sky: ['#170e23', '#4c2743'], snowfield: ['#f9e6ed','#b488a3','#40314a','#1c1527'],
+      gifts: [['#bd4568','#8c344e','#f592a9'], ['#e1a270','#a96b54','#ffcc9a'], ['#a86e9a','#77496d','#d09cc1']],
+      ribbon: { turns: 2.72, radius: 1.28, width: 2.6, glow: 9,
+        front: '#ffe6a1', back: '#e7aa60b8', frontGlow: '#ffce704a', backGlow: '#ffa95c28' },
+      bulbs: ['255,210,127','255,243,215','255,227,162','255,221,202'],
+      baubles: [['#ffde96','#b3753b','#f9ce89'], ['#ca5872','#762943','#e8a4a3']],
+      star: ['#ffdf84','#ffd283bf','#e5a85700'], titleGlow: ['#ffd0e5b8','#ffe6acc9','#ffc67765'],
+    },
+  };
 
   const MAX_PHOTOS = 12;
   const get = id => document.getElementById(id);
   const defaults = JSON.parse(get('card-settings').textContent);
   const params = new URLSearchParams(location.hash.slice(1));
   const isLinkedCard = params.get('card') === '1';
+  const requestedTheme = (defaults.studio && params.get('theme')) || defaults.theme;
+  let theme = Object.hasOwn(themes, requestedTheme) ? themes[requestedTheme] : themes.aurora;
   const card = {
+    theme: theme.id,
     name: (isLinkedCard ? params.get('to') || '' : defaults.name).slice(0, 22),
     wish: (isLinkedCard ? params.get('wish') ?? defaults.wish : defaults.wish).slice(0, 88),
     photos: (Array.isArray(defaults.photos) ? defaults.photos : [])
@@ -320,7 +349,25 @@ h2{margin:0;font-size:20px;font-weight:600;letter-spacing:.06em}
     get('photo-input').disabled = card.photos.length >= MAX_PHOTOS;
   }
 
+  function applyTheme() {
+    card.theme = theme.id;
+    night.dataset.theme = theme.id;
+    theme.titleGlow.forEach((color, i) => night.style.setProperty('--title-glow-' + i, color));
+  }
+  applyTheme();
+
   if (canEdit) {
+    const select = get('theme-field');
+    for (const choice of Object.values(themes)) select.add(new Option(choice.name, choice.id));
+    select.value = theme.id;
+    select.addEventListener('change', () => {
+      theme = themes[select.value];
+      applyTheme();
+      applyFields();
+      dialog.close();
+      resize();
+      queuePaint();
+    });
     const hosted = location.protocol === 'https:' || location.protocol === 'http:';
     get('open-studio').hidden = false;
     get('copy').hidden = !hosted;
@@ -376,7 +423,7 @@ h2{margin:0;font-size:20px;font-weight:600;letter-spacing:.06em}
     get('copy').addEventListener('click', async () => {
       applyFields();
       const url = new URL(location.href);
-      url.hash = new URLSearchParams({ card: '1', to: card.name, wish: card.wish });
+      url.hash = new URLSearchParams({ card: '1', to: card.name, wish: card.wish, theme: card.theme });
       linkField.hidden = true;
       const note = card.photos.length ? '注意：链接里不含照片，要带照片请用“下载 HTML”。' : '';
       try {
@@ -397,7 +444,7 @@ h2{margin:0;font-size:20px;font-weight:600;letter-spacing:.06em}
   const ctx = canvas.getContext('2d');
   if (!ctx) {
     message.classList.add('is-visible');
-    get('replay').disabled = get('firework').disabled = true;
+    get('theme-field').disabled = get('replay').disabled = get('firework').disabled = true;
     return;
   }
   const landscape = document.createElement('canvas');
@@ -441,11 +488,11 @@ h2{margin:0;font-size:20px;font-weight:600;letter-spacing:.06em}
   const BLOOM = [[0,'#fff6dcf0'],[.18,'#ffe9b88c'],[.5,'#bfe0ff30'],[1,'#bfe0ff00']];
   const RAY = [[0,'#fffbe6'],[.25,'#ffeec4a0'],[1,'#cfe6ff00']];
   const glowCache = new WeakMap();
-  const bulbSprites = ['255,206,128', '255,238,205', '255,150,118', '142,238,205']
-    .map(c => sprite([[0,'rgba(255,255,255,1)'],[.1,`rgba(${c},.95)`],[.34,`rgba(${c},.3)`],[1,`rgba(${c},0)`]]));
+  const bulbSprites = Object.fromEntries(Object.values(themes).map(choice => [choice.id,
+    choice.bulbs.map(c => sprite([[0,'rgba(255,255,255,1)'],[.1,`rgba(${c},.95)`],[.34,`rgba(${c},.3)`],[1,`rgba(${c},0)`]])),
+  ]));
   const bokehSprites = ['255,214,150', '140,232,210', '168,212,255']
     .map(c => sprite([[0,`rgba(${c},.42)`],[.74,`rgba(${c},.5)`],[.88,`rgba(${c},.82)`],[1,`rgba(${c},0)`]]));
-  const dustColors = ['#a2c9e9', '#d5edff', '#f5fcff', '#fff4d1', '#93d9d7'];
   const fireworkColors = [[255, 209, 127], [146, 211, 255], [134, 243, 211], [205, 182, 255], [235, 244, 255]];
   const cue = { spiral: .78, burst: 3.36, gather: 4.47, outline: 5.27, light: 5.8, crown: 7.85, fireworks: 7.5, snow: 8.13, greeting: 8.83 };
   const build = { from: cue.outline + .15, to: cue.crown - .12 };
@@ -464,6 +511,114 @@ h2{margin:0;font-size:20px;font-weight:600;letter-spacing:.06em}
       twinkle: rand() * TAU,
     };
   });
+  // Each particle keeps its original random seeds. Only its resting pose and brush change.
+  const featherLayers = 7;
+  const featherPoses = tree.slice(0, 6000).map(p => {
+    const layer = Math.min(featherLayers - 1, Math.floor(p.height ** 1.35 * featherLayers));
+    const base = layer / featherLayers;
+    const depth = p.tier;
+    const fans = 16 - layer;
+    const cell = p.angle / TAU * fans;
+    const branch = Math.floor(cell);
+    const side = (cell - branch) * 2 - 1;
+    const phase = branch * 2.39996 + layer * 1.82;
+    const length = (1.26 + .12 * Math.sin(phase)) / featherLayers;
+    const shoulder = Math.min(1, base + length);
+    const height = Math.max(.004, shoulder - (shoulder - base) * depth
+      + .028 * Math.abs(side) * depth - .016 * Math.sin(phase) * depth);
+    const angle = (branch + .5 + .51 * side * Math.sin(.32 + depth * 2.55)) / fans * TAU
+      + layer * .43 + .10 * depth * Math.sin(phase);
+    const spread = (1 - base) ** .9;
+    const reach = (.23 + .79 * depth ** .74) * (.94 + .07 * Math.cos(phase))
+      * (1 - .13 * side * side) * (.93 + .08 * p.radius);
+    const surface = depth + .16 * Math.cos(phase) - .22 * Math.abs(side);
+    const shade = surface < .19 ? 0 : surface < .52 ? 1 : surface < .82 ? 2 : 3;
+    return { height, angle, radius: spread * reach / (1 - height + .001) ** .91,
+      layer, depth, shade, snow: depth > .46 && depth < .81 && side < .38 && side > -.83 && p.radius > .50,
+      sweep: side * .57 + .27 * Math.sin(phase), length: (6 + 10 * depth) * (.8 + .2 * p.size) };
+  });
+  // Bottom layers are inked first. Two opacity bands per colour keep the sparkle in batched paths.
+  const inksPerLayer = 12;
+  const featherPaths = [];
+  let snowCrests;
+  // A translucent wash behind each fan gives the fine strokes a shared shadow.
+  // Project all its control points in tree space so the whole brush turns with the orbit.
+  function drawFeatherFans(rotation, grow, solid) {
+    ctx.save();
+    for (let layer = 0; layer < featherLayers; layer++) {
+      const base = layer / featherLayers;
+      const count = 16 - layer;
+      const step = TAU / count;
+      const span = (1 - base) ** .9;
+      const fans = [];
+      for (let n = 0; n < count; n++) {
+        const angle = (n + .5) * step + layer * .43 + rotation;
+        fans.push({ angle, phase: n * 2.39996 + layer * 1.82, facing: Math.sin(angle) });
+      }
+      fans.sort((a,b) => a.facing - b.facing);
+      for (const { angle, phase, facing } of fans) {
+        const top = Math.min(.995, base + (1.26 + .12 * Math.sin(phase)) / featherLayers);
+        const shown = smooth(0, .34, grow - top);
+        if (!shown) continue;
+        function point(t, side, raised = 0) {
+          const height = clamp(top - (top - base) * t - .016 * Math.sin(phase) * t + raised, 0, .995);
+          const azimuth = angle + .10 * t * Math.sin(phase) + step * side;
+          const reach = span * (.23 + .79 * t ** .74) * (.94 + .07 * Math.cos(phase)) * shown;
+          const depth = reach * Math.sin(azimuth);
+          return [middle + treeWidth * reach * Math.cos(azimuth) / (1 - depth * .185),
+            ground - height * treeHeight + depth * treeWidth * lean];
+        }
+        const root = point(.03, 0), tip = point(.99, 0);
+        const wash = ctx.createLinearGradient(root[0], root[1], tip[0], tip[1]);
+        wash.addColorStop(0, theme.tree[0]);
+        wash.addColorStop(.52, theme.tree[facing > -.2 ? 2 : 1]);
+        wash.addColorStop(1, theme.tree[1]);
+        ctx.globalAlpha = shown * solid * .88;
+        ctx.fillStyle = wash;
+        ctx.beginPath();
+        ctx.moveTo(...root);
+        ctx.bezierCurveTo(...point(.25,-.42), ...point(.68,-.62), ...point(.84,-.42));
+        ctx.quadraticCurveTo(...point(.79,-.30), ...point(.76,-.24));
+        ctx.quadraticCurveTo(...point(.96,-.24), ...tip);
+        ctx.quadraticCurveTo(...point(.87,.07), ...point(.78,.16));
+        ctx.lineTo(...point(.87,.34));
+        ctx.quadraticCurveTo(...point(.44,.55), ...root);
+        ctx.fill();
+        if (!theme.snowCaps) continue;
+        // Snow collects on the upward-facing shoulder. Keep a few foreground drifts
+        // above the brushwork so that the load of snow reads even on a small screen.
+        if (facing < -.1) continue;
+        const cap = new Path2D();
+        cap.moveTo(...point(.42,-.35,.019));
+        cap.bezierCurveTo(...point(.46,-.50,.036), ...point(.68,-.56,.047), ...point(.78,-.40,.034));
+        cap.quadraticCurveTo(...point(.82,-.25,.030), ...point(.85,-.16,.021));
+        cap.quadraticCurveTo(...point(.75,-.28,.018), ...point(.71,-.14,.012));
+        cap.quadraticCurveTo(...point(.70,-.06,.008), ...point(.70,.04,.003));
+        cap.quadraticCurveTo(...point(.59,-.08,.011), ...point(.56,-.18,.016));
+        cap.quadraticCurveTo(...point(.50,-.29,.019), ...point(.42,-.35,.019));
+        cap.closePath();
+        ctx.fillStyle = theme.snow;
+        ctx.globalAlpha = solid * shown * .85;
+        ctx.fill(cap);
+        if (facing > .12 && shown > .85) snowCrests.addPath(cap);
+      }
+    }
+    ctx.restore();
+  }
+  function strokeFeathers() {
+    const inks = [...theme.tree, theme.tip, theme.snow];
+    ctx.lineCap = 'round';
+    featherPaths.forEach((path, index) => {
+      const ink = (index % inksPerLayer) >> 1;
+      ctx.strokeStyle = inks[ink];
+      ctx.globalAlpha = (index & 1 ? .91 : .56) * (ink === 5 ? .94 : 1);
+      ctx.lineWidth = (ink < 2 ? 2.15 : ink === 5 ? 1.48 : 1.75) * unit;
+      ctx.stroke(path);
+    });
+    ctx.lineCap = 'butt';
+    ctx.globalAlpha = 1;
+  }
+
   const branches = Array.from({ length: 157 }, (_, i) => ({
     height: ((i % 31) + rand() * .72) / 33,
     angle: rand() * TAU, arc: .29 + rand() * 1.18, radius: .38 + rand() * .57,
@@ -620,16 +775,109 @@ h2{margin:0;font-size:20px;font-weight:600;letter-spacing:.06em}
     compact = w < 650;
     const short = h < 580 && w >= h;
     middle = w / 2;
-    ground = h * (short ? .71 : compact ? .70 : .77);
-    treeHeight = Math.min(h * (compact ? .52 : short ? .58 : .622), w * (compact ? 1.31 : .74));
-    treeWidth = Math.min(treeHeight * .435, w * (compact ? .395 : .28));
+    ground = h * (short ? .71 : compact ? .70 : theme.background === 'plain' ? .696 : .77);
+    treeHeight = Math.min(h * (compact ? .52 : short ? .58 : theme.background === 'plain' ? .60 : .622), w * (compact ? 1.31 : .74));
+    const widthLimit = compact && theme.drawing === 'feather' ? .35 : compact ? .395 : .28;
+    treeWidth = Math.min(treeHeight * .435, w * widthLimit);
     unit = clamp(treeHeight / 490, .53, 1.75);
     cabin.show = !compact;
     cabin.s = clamp(h * .027, 12, 26);
     cabin.x = w * .13;
     cabin.y = h * .695 + 3;
-    paintLandscape();
-    paintAurora();
+    if (theme.background === 'plain') paintSnowfield();
+    else {
+      paintLandscape();
+      paintAurora();
+    }
+  }
+
+  function drawGoldStar(y, alpha) {
+    const radius = 16 * unit;
+    ctx.save();
+    ctx.translate(middle, y);
+    ctx.globalAlpha = alpha;
+    ctx.beginPath();
+    for (let i = 0; i < 10; i++) {
+      const a = i * Math.PI / 5 - Math.PI / 2;
+      const r = radius * (i % 2 ? .44 : 1);
+      if (i === 0) ctx.moveTo(0, -r);
+      else ctx.lineTo(r * Math.cos(a), r * Math.sin(a));
+    }
+    ctx.closePath();
+    const gold = ctx.createLinearGradient(-radius, -radius, radius, radius);
+    gold.addColorStop(0, '#fff9dd');
+    gold.addColorStop(.55, theme.star[0]);
+    gold.addColorStop(1, '#d69154');
+    ctx.fillStyle = gold;
+    ctx.fill();
+    ctx.restore();
+  }
+
+  function paintSnowfield() {
+    const sky = backdrop.createLinearGradient(0, 0, 0, ground);
+    theme.sky.forEach((color, i) => sky.addColorStop(i, color));
+    backdrop.fillStyle = sky;
+    backdrop.fillRect(0, 0, w, h);
+    const random = generator(1998);
+    for (let i = 0; i < (compact ? 150 : 350); i++) {
+      const x = random() * w, y = random() * ground;
+      const r = .3 + random() ** 3 * 1.15;
+      backdrop.globalAlpha = .22 + random() * .52;
+      backdrop.fillStyle = theme.snowfield[0];
+      backdrop.beginPath();
+      backdrop.arc(x, y, r, 0, TAU);
+      backdrop.fill();
+    }
+    backdrop.globalAlpha = 1;
+    const vignette = backdrop.createRadialGradient(middle, h * .43, w * .12, middle, h * .43, Math.hypot(w, h) * .59);
+    vignette.addColorStop(0, '#160e1a00');
+    vignette.addColorStop(1, '#100d1bbf');
+    backdrop.fillStyle = vignette;
+    backdrop.fillRect(0, 0, w, h);
+    const bank = backdrop.createLinearGradient(0, ground - 8 * unit, 0, h);
+    [0, .14, .51, 1].forEach((stop, i) => bank.addColorStop(stop, theme.snowfield[i]));
+    backdrop.fillStyle = bank;
+    backdrop.beginPath();
+    backdrop.moveTo(0, ground - 15 * unit);
+    backdrop.bezierCurveTo(w * .22, ground - 48 * unit, w * .37, ground + 12 * unit, middle, ground + 3 * unit);
+    backdrop.bezierCurveTo(w * .67, ground - 6 * unit, w * .83, ground - 23 * unit, w, ground - 12 * unit);
+    backdrop.lineTo(w, h);
+    backdrop.lineTo(0, h);
+    backdrop.fill();
+    const shadow = [[0,'#703d6578'],[.6,'#814e6c38'],[1,'#864c7000']];
+    radial(backdrop, middle, ground + 12 * unit, treeWidth * 1.08, 14 * unit, shadow);
+    const spacing = Math.min(w * .36, treeWidth * 1.12);
+    drawGift(middle - spacing, ground + 7 * unit, 26 * unit, theme.gifts[0]);
+    drawGift(middle - spacing + 26 * unit, ground + 14 * unit, 17 * unit, theme.gifts[1]);
+    drawGift(middle + spacing, ground + 6 * unit, 22 * unit, theme.gifts[2]);
+  }
+
+  function drawGift(x, y, size, colors) {
+    const g = backdrop;
+    g.save();
+    g.translate(x, y);
+    g.scale(size, size);
+    function face(points, color) {
+      g.fillStyle = color;
+      g.beginPath();
+      g.moveTo(points[0], points[1]);
+      for (let i = 2; i < points.length; i += 2) g.lineTo(points[i], points[i + 1]);
+      g.closePath();
+      g.fill();
+    }
+    face([-.62,-.78,.27,-.64,.27,0,-.62,-.14], colors[0]);
+    face([.27,-.64,.64,-.88,.64,-.24,.27,0], colors[1]);
+    face([-.62,-.78,-.25,-1.02,.64,-.88,.27,-.64], colors[2]);
+    face([-.26,-.72,-.13,-.70,-.13,-.06,-.26,-.08], theme.star[0]);
+    face([-.26,-.72,-.13,-.70,.24,-.94,.11,-.96], theme.star[0]);
+    g.strokeStyle = theme.star[0];
+    g.lineWidth = .055;
+    g.beginPath();
+    g.moveTo(0,-.84);
+    g.bezierCurveTo(-.54,-1.32,-.39,-1.38,0,-.84);
+    g.bezierCurveTo(.42,-1.47,.58,-1.23,0,-.84);
+    g.stroke();
+    g.restore();
   }
 
   function paintCabin() {
@@ -659,10 +907,10 @@ h2{margin:0;font-size:20px;font-weight:600;letter-spacing:.06em}
   function paintLandscape() {
     const random = generator(1482);
     const sky = backdrop.createLinearGradient(0, 0, 0, h);
-    sky.addColorStop(0, '#060f1b');
-    sky.addColorStop(.48, '#111d32');
-    sky.addColorStop(.76, '#122335');
-    sky.addColorStop(1, '#050e19');
+    sky.addColorStop(0, theme.sky[0]);
+    sky.addColorStop(.48, theme.sky[1]);
+    sky.addColorStop(.76, theme.sky[2]);
+    sky.addColorStop(1, theme.sky[3]);
     backdrop.fillStyle = sky;
     backdrop.fillRect(0, 0, w, h);
     radial(backdrop, w * .75, h * .08, w * .69, h * .40, [[0,'#163f493a'],[.47,'#12395421'],[1,'#082d3900']]);
@@ -803,7 +1051,7 @@ h2{margin:0;font-size:20px;font-weight:600;letter-spacing:.06em}
     ctx.restore();
   }
 
-  function flare(x, y, size, power, spin) {
+  function flare(x, y, size, power, spin, colors = themes.aurora.star) {
     halo(x, y, size * .92, power, true);
     halo(x, y, size * .41, power);
     ctx.save();
@@ -813,9 +1061,9 @@ h2{margin:0;font-size:20px;font-weight:600;letter-spacing:.06em}
     for (let i = 0; i < 4; i++) {
       const length = size * (i % 2 === 0 ? 1.04 : .53);
       const streak = ctx.createLinearGradient(0, 0, 0, -length);
-      streak.addColorStop(0, '#fdffff');
-      streak.addColorStop(.21, '#d0eeffe1');
-      streak.addColorStop(1, '#a9d6f000');
+      streak.addColorStop(0, colors[0]);
+      streak.addColorStop(.21, colors[1]);
+      streak.addColorStop(1, colors[2]);
       ctx.fillStyle = streak;
       ctx.beginPath();
       ctx.moveTo(-size * .033, 0);
@@ -1174,17 +1422,23 @@ h2{margin:0;font-size:20px;font-weight:600;letter-spacing:.06em}
     ctx.restore();
   }
 
-  function drawRibbon(angle, reveal, opacity = 1) {
+  function ribbonPoint(height, angle) {
+    const { radius, turns } = theme.ribbon;
+    return project(height, radius + Math.sin(height * TAU * 2) * .035, angle - height * TAU * turns, projected);
+  }
+
+  function drawRibbon(angle, reveal, opacity = 1, side = 'both') {
     const steps = Math.floor(reveal * 390);
     if (!steps) return;
     ctx.save();
     ctx.globalAlpha = opacity;
     for (const front of [false, true]) {
+      if ((side === 'front' && !front) || (side === 'back' && front)) continue;
       ctx.beginPath();
       let pen = false;
       for (let i = 0; i <= steps; i++) {
         const z = i / 390;
-        const point = project(z, 1.13 + Math.sin(z * TAU * 2) * .035, angle - z * TAU * 5.76, projected);
+        const point = ribbonPoint(z, angle);
         if ((point.z >= 0) !== front) {
           pen = false;
           continue;
@@ -1194,11 +1448,11 @@ h2{margin:0;font-size:20px;font-weight:600;letter-spacing:.06em}
         pen = true;
       }
       ctx.lineCap = 'round';
-      ctx.lineWidth = unit * 4.9;
-      ctx.strokeStyle = front ? '#b3dfff19' : '#abd5ff0d';
+      ctx.lineWidth = unit * theme.ribbon.glow;
+      ctx.strokeStyle = front ? theme.ribbon.frontGlow : theme.ribbon.backGlow;
       ctx.stroke();
-      ctx.lineWidth = unit * 1.13;
-      ctx.strokeStyle = front ? '#e7f8ffdf' : '#b9ddff81';
+      ctx.lineWidth = unit * theme.ribbon.width;
+      ctx.strokeStyle = front ? theme.ribbon.front : theme.ribbon.back;
       ctx.stroke();
     }
     ctx.restore();
@@ -1206,7 +1460,7 @@ h2{margin:0;font-size:20px;font-weight:600;letter-spacing:.06em}
 
   function drawRibbonHead(angle, rise, elapsed) {
     if (rise <= 0 || rise >= 1) return;
-    const head = project(rise, 1.13 + Math.sin(rise * TAU * 2) * .035, angle - rise * TAU * 5.76, projected);
+    const head = ribbonPoint(rise, angle);
     const hx = head.x;
     const hy = head.y;
     ctx.save();
@@ -1217,7 +1471,7 @@ h2{margin:0;font-size:20px;font-weight:600;letter-spacing:.06em}
       const lag = spark.shift ** 1.6 * .16;
       const z = rise - lag;
       if (z <= 0) continue;
-      const p = project(z, 1.13 + Math.sin(z * TAU * 2) * .035, angle - z * TAU * 5.76, projected);
+      const p = ribbonPoint(z, angle);
       const drift = lag / .16;
       const size = spark.size * unit * (1.25 - drift * .7);
       ctx.globalAlpha = (1 - drift) ** 1.5 * (.5 + spark.drop * .5);
@@ -1245,9 +1499,21 @@ h2{margin:0;font-size:20px;font-weight:600;letter-spacing:.06em}
     const swirl = burst * .6 - viewer.pos * .35;
     stage.angle = angle;
     stage.landed = landed;
-    drawReflection(reveal, elapsed, warmth, solid);
-    drawShockwave(age);
-    if (solid > 0) {
+    const feather = theme.drawing === 'feather';
+    if (theme.background === 'aurora') {
+      drawReflection(reveal, elapsed, warmth, solid);
+      drawShockwave(age);
+    } else if (age > 0 && age < 1.3) {
+      ctx.save();
+      ctx.globalAlpha = (1 - age / 1.3) ** 2 * .48 * solid;
+      ctx.strokeStyle = theme.star[0];
+      ctx.lineWidth = 3 * unit;
+      ctx.beginPath();
+      ctx.ellipse(middle, ground + 6 * unit, (20 + age * 245) * unit, (3 + age * 23) * unit, 0, 0, TAU);
+      ctx.stroke();
+      ctx.restore();
+    }
+    if (solid > 0 && !feather) {
       for (let i = 0; i < 8; i++) {
         const height = .026 + i * .112;
         if (height > landed) break;
@@ -1266,21 +1532,33 @@ h2{margin:0;font-size:20px;font-weight:600;letter-spacing:.06em}
       }
     }
 
-    const count = Math.floor((compact ? 10800 : tree.length) * quality);
+    if (feather) {
+      featherPaths.length = 0;
+      snowCrests = new Path2D();
+      if (solid > 0) {
+        drawRibbon(angle, rise, solid, 'back');
+        drawFeatherFans(angle, grow, solid);
+      }
+    }
+    const budget = feather ? (compact ? 4000 : featherPoses.length) : (compact ? 10800 : tree.length);
+    const count = Math.floor(budget * quality);
     for (let i = 0; i < count; i++) {
       const p = tree[i];
+      const pose = feather ? featherPoses[i] : p;
       let fly = 1;
       let ease = 1;
       if (!settled) {
-        fly = (grow - p.height) / .34;
+        fly = (grow - pose.height) / .34;
         if (fly <= 0) continue;
         if (fly < 1) ease = backOut(fly);
         else fly = 1;
       }
-      const edge = 1 + Math.sin(p.angle * 6 + p.height * 27) * .067;
-      const radius = p.radius * edge * (1 - p.tier * .25) * (.07 + .93 * ease);
-      const height = Math.min(p.height * (.6 + .4 * ease), .999);
-      const point = project(height, radius, p.angle + angle + (1 - ease) * 2.8, projected);
+      const edge = feather ? 1 : 1 + Math.sin(p.angle * 6 + p.height * 27) * .067;
+      const restingRadius = feather ? pose.radius : p.radius * edge * (1 - p.tier * .25);
+      const radius = restingRadius * (.07 + .93 * ease);
+      const height = Math.min(pose.height * (.6 + .4 * ease), .999);
+      const azimuth = pose.angle + angle + (1 - ease) * 2.8;
+      const point = project(height, radius, azimuth, projected);
       let x = point.x;
       let y = point.y;
       const z = point.z;
@@ -1289,7 +1567,7 @@ h2{margin:0;font-size:20px;font-weight:600;letter-spacing:.06em}
       let light = ((p.size > .94 ? .43 : .25) + .53 * variation * (.79 + z * .26)) * dimmer * Math.min(1, fly * 5) + hot * .3;
       let size = p.size * unit * (1.03 + z * .34 + hot * .5);
       if (wave) {
-        const d = (1 - p.height) - age * 1.7;
+        const d = (1 - pose.height) - age * 1.7;
         const band = Math.exp(-d * d * 34);
         light += band * .9;
         size *= 1 + band * .55;
@@ -1303,14 +1581,35 @@ h2{margin:0;font-size:20px;font-weight:600;letter-spacing:.06em}
         light *= 1 - burst * .4;
         size *= 1 + burst * (far * 1.1 - .15);
       }
+      if (feather) {
+        const shade = theme.snowCaps && pose.snow ? 5 : pose.depth > .82 && p.color > 1 ? 4 : pose.shade;
+        const lit = light + .18 * z > .58;
+        const bucket = pose.layer * inksPerLayer + shade * 2 + Number(lit);
+        const path = featherPaths[bucket] ||= new Path2D();
+        const len = pose.length * unit * (.35 + .65 * ease) * (1 - burst) * (1 + (wave ? Math.max(0, light - .7) : 0));
+        const dx = (Math.cos(azimuth) * .81 + Math.sin(azimuth) * pose.sweep) * len;
+        const dy = len * (.64 + .28 * Math.sin(azimuth));
+        path.moveTo(x - dx * .5, y - dy * .5);
+        path.quadraticCurveTo(x + dx * .19, y - dy * .14, x + dx * .5 + .15 * size, y + dy * .5 + .15 * size);
+        continue;
+      }
       ctx.globalAlpha = clamp(light, 0, 1);
-      ctx.fillStyle = p.height > .61 && (p.color === 1 || p.color === 3) ? '#fff1cb' : dustColors[p.color];
+      ctx.fillStyle = p.height > .61 && (p.color === 1 || p.color === 3) ? theme.tip : theme.tree[p.color];
       ctx.fillRect(x - size / 2, y - size / 2, size, size);
     }
     ctx.globalAlpha = 1;
+    if (feather) {
+      strokeFeathers();
+      if (theme.snowCaps && solid > 0) {
+        ctx.globalAlpha = .72 * solid;
+        ctx.fillStyle = theme.snow;
+        ctx.fill(snowCrests);
+        ctx.globalAlpha = 1;
+      }
+    }
     if (solid <= 0) return;
 
-    for (const branch of branches) {
+    if (!feather) for (const branch of branches) {
       const shown = smooth(0, .03, landed - branch.height - branch.lift);
       if (!shown) continue;
       const pulse = .72 + Math.sin(elapsed * 2.3 + branch.angle) * .27;
@@ -1327,7 +1626,7 @@ h2{margin:0;font-size:20px;font-weight:600;letter-spacing:.06em}
       ctx.stroke();
     }
     ctx.globalAlpha = 1;
-    drawRibbon(angle, rise, (.84 + .16 * rise) * solid);
+    drawRibbon(angle, rise, (.84 + .16 * rise) * solid, feather ? 'front' : 'both');
     drawRibbonHead(angle, rise, elapsed);
 
     for (const o of ornaments) {
@@ -1337,14 +1636,15 @@ h2{margin:0;font-size:20px;font-weight:600;letter-spacing:.06em}
       if (p.z < -.065) continue;
       const radius = o.size * unit * backOut(pop);
       const alpha = (.60 + .4 * Math.sin(elapsed * 1.84 + o.phase) ** 2) * smooth(-.065, .18, p.z) * solid;
-      const gold = o.phase > 2;
+      const gold = o.phase > (feather ? 1.4 : 2);
+      const colors = theme.baubles[gold ? 0 : 1];
       halo(p.x, p.y, radius * 3.3, alpha * .49, gold);
       ctx.globalAlpha = alpha;
       const glass = ctx.createRadialGradient(p.x - radius * .34, p.y - radius * .39, radius * .06, p.x, p.y, radius);
       glass.addColorStop(0, '#fffdf6');
-      glass.addColorStop(.27, gold ? '#edd8a0' : '#e4f7ff');
-      glass.addColorStop(.72, gold ? '#a38752b6' : '#7baccaaf');
-      glass.addColorStop(1, gold ? '#f9db9b' : '#cef0ff');
+      glass.addColorStop(.27, colors[0]);
+      glass.addColorStop(.72, colors[1]);
+      glass.addColorStop(1, colors[2]);
       ctx.fillStyle = glass;
       ctx.beginPath();
       ctx.arc(p.x, p.y, radius, 0, TAU);
@@ -1365,7 +1665,7 @@ h2{margin:0;font-size:20px;font-weight:600;letter-spacing:.06em}
         const glow = (.38 + .62 * Math.sin(elapsed * light.speed + light.phase) ** 2) * (.62 + .38 * chase) * facing;
         const size = unit * (15 + 9 * glow) * (1 + p.z * .22) * (1 + .6 * kick);
         ctx.globalAlpha = clamp(glow * Math.min(1, since * 9) * (1 + 1.1 * kick) * solid, 0, 1);
-        ctx.drawImage(bulbSprites[light.tint], p.x - size / 2, p.y - size / 2, size, size);
+        ctx.drawImage(bulbSprites[theme.id][light.tint], p.x - size / 2, p.y - size / 2, size, size);
       }
       ctx.restore();
     }
@@ -1375,7 +1675,9 @@ h2{margin:0;font-size:20px;font-weight:600;letter-spacing:.06em}
       const power = star * (.84 + .14 * Math.sin(elapsed * 2.1) ** 2) * solid;
       const flash = age < 2 ? Math.exp(-age * 3.6) : 0;
       drawIgnition(age);
-      flare(middle, ground - treeHeight - 8 * unit, (66 + 70 * flash) * unit, power, .24 + Math.sin(elapsed * .37) * .32);
+      const starY = ground - treeHeight - 8 * unit;
+      flare(middle, starY, (66 + 70 * flash) * unit * (feather ? .62 : 1), power, .24 + Math.sin(elapsed * .37) * .32, theme.star);
+      if (feather) drawGoldStar(starY, star * solid);
       drawCrownRings(elapsed);
     }
   }
@@ -1661,10 +1963,12 @@ h2{margin:0;font-size:20px;font-weight:600;letter-spacing:.06em}
     }
     ctx.drawImage(landscape, 0, 0, w, h);
     drawTwinkles(sceneTime);
-    drawAurora(sceneTime);
-    drawGreenWater(sceneTime);
-    drawCabin(sceneTime);
-    drawMist(sceneTime);
+    if (theme.background === 'aurora') {
+      drawAurora(sceneTime);
+      drawGreenWater(sceneTime);
+      drawCabin(sceneTime);
+      drawMist(sceneTime);
+    }
     const hush = .44 * smooth(cue.gather, cue.outline + .2, sceneTime) * (1 - smooth(cue.crown - .02, cue.crown + .4, sceneTime));
     const veil = Math.max(hush, .58 * viewer.burst);
     if (veil > .004) {

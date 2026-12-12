@@ -2,7 +2,9 @@
 
 极光下的粒子圣诞树会随开场动画点亮。拖动可以转动树，点击夜空可以放烟花。打开「定制祝福」填写收件人和祝福语，导入照片后点击树上的相框，就能在照片转盘中浏览。「下载 HTML」会把祝福和照片一起保存在一份可以离线打开的贺卡里。
 
-[打开贺卡](https://sakeroux168.github.io/aurora-christmas-card/) · [查看任务 001 验收报告](reports/001.md)
+在「定制祝福」中选择款式后，面板会收起，直接显示所选的树。下载的贺卡会保留当前款式。
+
+[预览极光蓝](https://sakeroux168.github.io/aurora-christmas-card/#theme=aurora) · [预览樱粉](https://sakeroux168.github.io/aurora-christmas-card/#theme=pink)
 
 ## 本地打开与构建
 
@@ -13,6 +15,8 @@ node build.mjs
 ```
 
 提交源码变更时一并提交重新生成的 `index.html`，GitHub Pages 从 `main` 分支根目录发布。
+
+款式定义在 `src/app.js` 开头的 `themes` 表。羽毛款的配色、积雪开关、丝带圈数和半径都在 `pink` 条目中。款式选择器从这张表读取中文名，`#theme=` 使用相应的 id。
 
 ## 目录
 

@@ -40,6 +40,8 @@
       <h2 id="studio-title">定制祝福</h2>
       <button type="button" id="close-studio" class="close" aria-label="关闭">×</button>
     </div>
+    <label for="theme-field">款式（选择后预览）</label>
+    <select id="theme-field"></select>
     <label for="name-field">送给谁</label>
     <input id="name-field" maxlength="22" placeholder="收件人的名字" autocomplete="off">
     <label for="wish-field">祝福语</label>
@@ -56,7 +58,7 @@
     <input id="link-field" type="url" aria-label="专属贺卡链接" readonly hidden>
   </form>
 </dialog>
-<script id="card-settings" type="application/json">{"name":"","wish":"愿这个冬夜，有一点光为你而亮。","photos":[],"studio":true}</script>
+<script id="card-settings" type="application/json">{"theme":"aurora","name":"","wish":"愿这个冬夜，有一点光为你而亮。","photos":[],"studio":true}</script>
 <script>
 {{APP_JS}}</script>
 </body>

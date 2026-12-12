@@ -8,15 +8,15 @@ body{margin:0;min-height:100svh;overflow:hidden}
 button{font:inherit;cursor:pointer}
 .glass{display:inline-flex;justify-content:center;align-items:center;gap:.55em;min-height:42px;border:1px solid #bfd9e22d;border-radius:999px;padding:0 15px;color:#d5e7ed;background:#0a1725b8;backdrop-filter:blur(12px);font-size:12px;letter-spacing:.075em;transition:border-color .2s,background .2s,color .2s}
 .glass:hover{color:#fff;border-color:#daf5ff70;background:#172d3bd9}
-button:focus-visible,input:focus-visible,textarea:focus-visible{outline:2px solid #9cf0db;outline-offset:3px}
+select:focus-visible,button:focus-visible,input:focus-visible,textarea:focus-visible{outline:2px solid #9cf0db;outline-offset:3px}
 .glyph{font-size:17px;line-height:1;color:#aadbd7}
 .greeting{pointer-events:none;position:absolute;inset:auto 16px max(26px,calc(env(safe-area-inset-bottom) + 13px));text-align:center;transition:opacity .45s}
 .message{min-height:0;opacity:0;transform:translateY(10px);transition:opacity .9s ease,transform .9s ease}
 .message.is-visible{opacity:1;transform:none}
 .recipient{margin:0 0 2px;color:#e4fcf0;font-size:clamp(12px,1.65vw,16px);letter-spacing:.22em;overflow-wrap:anywhere;text-shadow:0 2px 14px #001b1a,0 0 12px #5dd8b883}
-h1{margin:0;color:#f0f8fc;font:400 clamp(48px,6.2vw,100px)/1.13 GreatVibes,"Segoe Script",cursive;text-shadow:0 0 19px #a4e3fb80,0 3px 24px #001a29}
+h1{margin:0;color:#f0f8fc;font:400 clamp(48px,6.2vw,100px)/1.13 GreatVibes,"Segoe Script",cursive;text-shadow:0 0 19px var(--title-glow-0,#a4e3fb80),0 3px 24px #001a29}
 .is-visible h1{animation:title-glow 4.6s 3.3s ease-in-out infinite alternate}
-@keyframes title-glow{to{text-shadow:0 0 24px #ffe3a8b8,0 0 58px #ffcf8a52,0 3px 24px #001a29}}
+@keyframes title-glow{to{text-shadow:0 0 24px var(--title-glow-1,#ffe3a8b8),0 0 58px var(--title-glow-2,#ffcf8a52),0 3px 24px #001a29}}
 .title-ink{display:inline-block;padding:0 .22em .12em;margin:0 -.22em -.12em;clip-path:inset(-.1em 100% -.1em -.1em)}
 .is-visible .title-ink{animation:write-title 3.05s cubic-bezier(.35,.17,.55,1) both}
 @keyframes write-title{to{clip-path:inset(-.1em -.1em -.1em -.1em)}}
@@ -39,7 +39,7 @@ dialog::backdrop{background:#040b16b8;backdrop-filter:blur(7px)}
 h2{margin:0;font-size:20px;font-weight:600;letter-spacing:.06em}
 .close{width:36px;height:36px;padding:0;background:transparent;border:1px solid #456069;border-radius:50%;color:#e5f4f5;font-size:22px}
 .settings label{display:block;font-size:13px;color:#c9dbe1;margin:0 0 7px}
-.settings input,.settings textarea{display:block;width:100%;padding:10px 12px;margin:0 0 15px;border:1px solid #456069;border-radius:10px;background:#0a1822;color:#edf5f8;font:inherit;font-size:14px}
+.settings input,.settings textarea,.settings select{display:block;width:100%;padding:10px 12px;margin:0 0 15px;border:1px solid #456069;border-radius:10px;background:#0a1822;color:#edf5f8;font:inherit;font-size:14px}
 .settings textarea{resize:vertical;min-height:76px}
 .photo-list{list-style:none;margin:0 0 15px;padding:0}
 .photo-list li{display:grid;grid-template-columns:44px 1fr 34px 34px;gap:8px;align-items:center;margin-bottom:8px}
